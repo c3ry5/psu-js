@@ -1,66 +1,79 @@
-(function() {
-	var psu = window.psu = window.psu || {},
-		eventHandler = psu.eventHandler = psu.eventHandler || {};
-	eventHandler.events = {};
-	/**
-	 * @param {string} event
-	 * @param {?} data
-	 * @return {undefined}
-	 */
-	eventHandler.publish = function(event, data) {
-		var events = event.split(" "),
-			key,
-			func;
-		for (key in events) {
-			if (eventHandler.events.hasOwnProperty(events[key])) {
-				if (Object.prototype.toString.call(eventHandler.events[events[key]]) === "[object Array]") {
-					for (func in eventHandler.events[events[key]]) {
-						if (!isNaN(func)) {
-							eventHandler.events[events[key]][func].call(this, events[key], data);
-						}
-					}
+function parseEventNames(eventNames) {
+	if (typeof eventNames !== "string") {
+		throw new TypeError("Event names must be a string");
+	}
+
+	return eventNames.trim().split(/\s+/).filter(Boolean);
+}
+
+function parseCallbacks(callbacks) {
+	const callbackList = Array.isArray(callbacks) ? callbacks : [callbacks];
+
+	if (callbackList.some((callback) => typeof callback !== "function")) {
+		throw new TypeError("Callbacks must be functions");
+	}
+
+	return callbackList;
+}
+
+const events = Object.create(null);
+
+const eventHandler = {
+	events,
+
+	publish(eventNames, data) {
+		for (const eventName of parseEventNames(eventNames)) {
+			const callbacks = events[eventName];
+
+			if (!callbacks) {
+				continue;
+			}
+
+			for (const callback of [...callbacks]) {
+				callback.call(this, eventName, data);
+			}
+		}
+	},
+
+	subscribe(eventNames, callbacks) {
+		const callbackList = parseCallbacks(callbacks);
+
+		for (const eventName of parseEventNames(eventNames)) {
+			const subscribers = events[eventName] ??= [];
+
+			for (const callback of callbackList) {
+				if (!subscribers.includes(callback)) {
+					subscribers.push(callback);
 				}
 			}
 		}
-	};
-	/**
-	 * @param {string} event
-	 * @param {Array} cb
-	 * @return {undefined}
-	 */
-	eventHandler.subscribe = function(event, cb) {
-		var events = event.split(" "),
-			key,
-			k,
-			arr;
-		for (key in events) {
-			if (!eventHandler.events.hasOwnProperty(events[key])) {
-				if (Object.prototype.toString.call(cb) === "[object Array]" || typeof cb === "function" && typeof events[key] === "string") {
-					eventHandler.events[events[key]] = typeof cb === "function" ? [cb] : cb;
-				}
-			} else {
-				if (Object.prototype.toString.call(eventHandler.events[events[key]]) === "[object Array]" && typeof events[key] === "string") {
-					arr = typeof cb === "function" ? [cb] : cb;
-					for (k in arr) {
-						if (eventHandler.events[events[key]].toString().indexOf(arr[k]) <= -1 && !isNaN(k)) {
-							eventHandler.events[events[key]].push(arr[k]);
-						}
-					}
-				}
+	},
+
+	unsubscribe(eventNames, callbacks) {
+		const callbackList = callbacks === undefined ? undefined : parseCallbacks(callbacks);
+
+		for (const eventName of parseEventNames(eventNames)) {
+			if (!callbackList) {
+				delete events[eventName];
+				continue;
+			}
+
+			const subscribers = events[eventName];
+			if (!subscribers) {
+				continue;
+			}
+
+			events[eventName] = subscribers.filter(
+				(callback) => !callbackList.includes(callback),
+			);
+
+			if (events[eventName].length === 0) {
+				delete events[eventName];
 			}
 		}
-	};
-	/**
-	 * @param {string} event
-	 * @return {undefined}
-	 */
-	eventHandler.unsubscribe = function(event) {
-		var events = event.split(" "),
-			key;
-		for (key in events) {
-			if (eventHandler.events.hasOwnProperty(events[key])) {
-				delete eventHandler.events[events[key]];
-			}
-		}
-	};
-})();
+	},
+};
+
+const psu = globalThis.psu ?? {};
+psu.eventHandler = eventHandler;
+globalThis.psu = psu;

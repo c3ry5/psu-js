@@ -1,0 +1,25 @@
+{
+  "name": "psu-js",
+  "version": "1.0.0",
+  "description": "A small dependency-free publish/subscribe event handler.",
+  "type": "module",
+  "exports": "./src/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/c3ry5/psu-js.git"
+  },
+  "keywords": [
+    "events",
+    "pubsub",
+    "publish-subscribe"
+  ],
+  "files": [
+    "src"
+  ]
+}
